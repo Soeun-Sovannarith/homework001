@@ -1,0 +1,67 @@
+name: CI/CD
+
+on:
+  pull_request:
+    branches: [ main ]
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+jobs:
+  # ───────────── CI: build & test on GitHub's runner ─────────────
+  test:
+    name: Build & Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: gradle
+
+      - name: Build and run tests
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon build
+
+      - name: Upload test reports (only if tests failed)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: build/reports/tests/
+
+  # ───────────── CD: deploy on the self-hosted runner ─────────────
+  deploy:
+    name: Deploy
+    needs: test
+    if: github.event_name != 'pull_request'
+    runs-on: [self-hosted, dev]
+    concurrency:
+      group: deploy-dev
+      cancel-in-progress: false
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Build image and restart app
+        run: |
+          docker compose -p homework001 up -d --build
+          docker compose -p homework001 ps
+          docker image prune -f
+
+      - name: Health check
+        run: |
+          for i in $(seq 1 20); do
+            if curl -fs http://localhost:8080/v3/api-docs > /dev/null; then
+              echo "App is up: http://localhost:8080/swagger-ui.html"
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "App did not start"
+          docker compose -p homework001 logs --tail=100 app
+          exit 1

@@ -1,0 +1,8 @@
+services:
+  app:
+    build: .
+    image: homework001:latest
+    container_name: homework001
+    restart: unless-stopped
+    ports:
+      - "8081:9090"   # host 8080 -> Spring Boot 9090
