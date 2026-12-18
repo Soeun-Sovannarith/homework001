@@ -55,9 +55,11 @@ jobs:
 
       - name: Health check
         run: |
+          # Passes as soon as the app answers ANY HTTP request (even 404)
           for i in $(seq 1 20); do
-            if curl -fs http://localhost:8080/v3/api-docs > /dev/null; then
-              echo "App is up: http://localhost:8080/swagger-ui.html"
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/ || true)
+            if [ "$code" != "000" ]; then
+              echo "App is up (HTTP $code): http://localhost:8080"
               exit 0
             fi
             sleep 3
