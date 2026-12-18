@@ -7,10 +7,10 @@ on:
     branches: [ main ]
   workflow_dispatch:
 jobs:
-  # ───────────── CI: build & test on GitHub's runner ─────────────
+  # ───────────── CI: build & test on the self-hosted runner ─────────────
   test:
     name: Build & Test
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, dev]
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
