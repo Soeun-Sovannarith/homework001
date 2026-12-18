@@ -16,6 +16,8 @@ public class OpenApiConfig {
                         .title("Ticket Booking API")
                         .description("Spring Homework 001 - Basic REST API for managing tickets")
                         .version("v1"))
-                .addServersItem(new Server().url("http://localhost:9090").description("Local server"));
+                // "/" = same host and port the Swagger page was opened from
+                // (works in IntelliJ on :9090, in Docker on :8080, and on a VPS)
+                .addServersItem(new Server().url("/").description("Current server"));
     }
 }
