@@ -1,6 +1,7 @@
 package org.example.homework001.Service;
 
-import org.example.homework001.dto.TicketRequest;
+import org.example.homework001.Exceptions.TicketNotFoundException;
+import org.example.homework001.Dto.TicketRequest;
 import org.example.homework001.Model.PaymentStatus;
 import org.example.homework001.Model.Ticket;
 import org.example.homework001.Model.TicketStatus;
@@ -9,7 +10,6 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 
 @Service
 public class TicketService {
@@ -40,8 +40,11 @@ public class TicketService {
         return new ArrayList<>(tickets.subList(from, to));
     }
 
-    public synchronized Optional<Ticket> findById(Long id) {
-        return tickets.stream().filter(t -> t.getTicketId().equals(id)).findFirst();
+    public synchronized Ticket findById(Long id) {
+        return tickets.stream()
+                .filter(t -> t.getTicketId().equals(id))
+                .findFirst()
+                .orElseThrow(() -> new TicketNotFoundException(id));
     }
 
     public synchronized List<Ticket> searchByPassengerName(String name) {
@@ -58,14 +61,19 @@ public class TicketService {
                 .toList();
     }
 
-    public synchronized Optional<Ticket> update(Long id, TicketRequest r) {
-        return findById(id).map(t -> {
-            apply(t, r);
-            return t;
-        });
+    public synchronized Ticket update(Long id, TicketRequest r) {
+        Ticket t = findById(id);
+        apply(t, r);
+        return t;
     }
 
     public synchronized List<Ticket> updatePaymentStatus(List<Long> ids, PaymentStatus status) {
+        List<Long> missing = ids.stream()
+                .filter(id -> tickets.stream().noneMatch(t -> t.getTicketId().equals(id)))
+                .toList();
+        if (!missing.isEmpty()) {
+            throw new TicketNotFoundException(missing); // nothing is updated if any id is missing
+        }
         List<Ticket> updated = new ArrayList<>();
         for (Ticket t : tickets) {
             if (ids.contains(t.getTicketId())) {
@@ -76,8 +84,10 @@ public class TicketService {
         return updated;
     }
 
-    public synchronized boolean delete(Long id) {
-        return tickets.removeIf(t -> t.getTicketId().equals(id));
+    public synchronized void delete(Long id) {
+        if (!tickets.removeIf(t -> t.getTicketId().equals(id))) {
+            throw new TicketNotFoundException(id);
+        }
     }
 
     private void apply(Ticket t, TicketRequest r) {

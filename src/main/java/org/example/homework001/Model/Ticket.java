@@ -3,8 +3,6 @@ package org.example.homework001.Model;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import org.example.homework001.Model.PaymentStatus;
-import org.example.homework001.Model.TicketStatus;
 
 import java.time.LocalDate;
 

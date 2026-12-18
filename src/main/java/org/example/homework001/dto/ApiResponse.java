@@ -1,4 +1,4 @@
-package org.example.homework001.dto;
+package org.example.homework001.Dto;
 
 import org.springframework.http.HttpStatus;
 
