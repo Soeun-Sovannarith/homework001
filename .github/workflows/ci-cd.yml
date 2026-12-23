@@ -1,13 +1,14 @@
 name: CI/CD
+
 on:
   pull_request:
-    branches: [main]
+    branches: [ main ]
   push:
-    branches: [main]
+    branches: [ main ]
   workflow_dispatch:
 
 jobs:
-  # Continuous Integration
+  # ───────────── CI: build & test ─────────────
   test:
     name: Build & Test
     runs-on: [self-hosted, dev]
@@ -22,43 +23,48 @@ jobs:
           java-version: '25'
           cache: gradle
 
-      - name: Build run tests
-        run: | 
-          chmod +x gradlew 
+      - name: Build and run tests
+        run: |
+          chmod +x gradlew
           ./gradlew --no-daemon build
-      - name: Upload test report
+
+      - name: Upload test reports (only if tests failed)
         if: failure()
         uses: actions/upload-artifact@v4
         with:
           name: test-reports
-          path: build/reports/tests
+          path: build/reports/tests/
 
+  # ───────────── CD: deploy ─────────────
   deploy:
     name: Deploy
     needs: test
+    if: github.event_name != 'pull_request'
     runs-on: [self-hosted, dev]
     concurrency:
       group: deploy-dev
       cancel-in-progress: false
     steps:
       - name: Checkout code
-        uses: actions/checkout
+        uses: actions/checkout@v4
 
-      - name: Build image and restart
-        run: | 
+      - name: Build image and restart app
+        run: |
           docker compose -p homework001 up -d --build
           docker compose -p homework001 ps
           docker image prune -f
 
-      - name: health check
-        run: | 
+      - name: Health check
+        run: |
+          # Passes as soon as the app answers ANY HTTP request (even 404)
           for i in $(seq 1 20); do
-            code =$(curl -s -o /dev/null -w '{http_code}' http://localhost:8080/ || true)
-            if ["$code" !="000"]; then
-              echo "App is up (HTTP $code)"
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/ || true)
+            if [ "$code" != "000" ]; then
+              echo "App is up (HTTP $code): http://localhost:8080"
               exit 0
             fi
+            sleep 3
           done
-          echo "App didn't start"
+          echo "App did not start"
           docker compose -p homework001 logs --tail=100 app
           exit 1
