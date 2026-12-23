@@ -9,3 +9,18 @@ public record ApiResponse<T>(String message, HttpStatus status, T payload, Local
         return new ApiResponse<>(message, status, payload, LocalDateTime.now());
     }
 }
+
+
+/*
+This API response in class
+@AllArgsConstructor
+@Data
+public class ApiResponse<T>{
+    private final String message;
+    private final HttpStatus status;
+    private final T payload;
+    private final LocalDateTime timestamp;
+
+}
+
+ */

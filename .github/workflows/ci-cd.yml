@@ -1,13 +1,13 @@
 name: CI/CD
-
 on:
   pull_request:
-    branches: [ main ]
+    branches: [main]
   push:
-    branches: [ main ]
+    branches: [main]
   workflow_dispatch:
+
 jobs:
-  # ───────────── CI: build & test on the self-hosted runner ─────────────
+  # Continuous Integration
   test:
     name: Build & Test
     runs-on: [self-hosted, dev]
@@ -16,54 +16,49 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up JDK 25
-        uses: actions/setup-java@v4
+        uses: actions/setup-java
         with:
           distribution: temurin
           java-version: '25'
           cache: gradle
 
-      - name: Build and run tests
-        run: |
-          chmod +x gradlew
+      - name: Build run tests
+        run: | 
+          chmod +x gradlew 
           ./gradlew --no-daemon build
-
-      - name: Upload test reports (only if tests failed)
+      - name: Upload test report
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact
         with:
           name: test-reports
-          path: build/reports/tests/
+          path: build/reports/tests
 
-  # ───────────── CD: deploy on the self-hosted runner ─────────────
   deploy:
     name: Deploy
     needs: test
-    if: github.event_name != 'pull_request'
     runs-on: [self-hosted, dev]
     concurrency:
       group: deploy-dev
       cancel-in-progress: false
     steps:
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout
 
-      - name: Build image and restart app
-        run: |
+      - name: Build image and restart
+        run: | 
           docker compose -p homework001 up -d --build
           docker compose -p homework001 ps
           docker image prune -f
 
-      - name: Health check
-        run: |
-          # Passes as soon as the app answers ANY HTTP request (even 404)
+      - name: health check
+        run: | 
           for i in $(seq 1 20); do
-            code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/ || true)
-            if [ "$code" != "000" ]; then
-              echo "App is up (HTTP $code): http://localhost:8080"
+            code =$(curl -s -o /dev/null -w '{http_code}' http://localhost:8080/ || true)
+            if ["$code" !="000"]; then
+              echo "App is up (HTTP $code)"
               exit 0
             fi
-            sleep 3
           done
-          echo "App did not start"
+          echo "App didn't start"
           docker compose -p homework001 logs --tail=100 app
           exit 1
