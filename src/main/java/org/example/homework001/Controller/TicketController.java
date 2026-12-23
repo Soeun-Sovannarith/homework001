@@ -31,6 +31,11 @@ public class TicketController {
         return "hello";
     }
 
+    @GetMapping("/test")
+    public String test(){
+        return "test";
+    }
+
     // 201 Created | 400 invalid body
     @PostMapping
     public ResponseEntity<ApiResponse<Ticket>> create(@Valid @RequestBody TicketRequest request) {
